@@ -15,14 +15,15 @@ network administrator the moment something breaks.
 2. [Technology Stack](#technology-stack)
 3. [Quick Start (Docker)](#quick-start-docker)
 4. [Quick Start (Local)](#quick-start-local)
-5. [Configuring Gmail Alerts](#configuring-gmail-alerts)
-6. [Using the Application](#using-the-application)
-7. [Project Structure](#project-structure)
-8. [API Reference](#api-reference)
-9. [Database Schema](#database-schema)
-10. [Switching to PostgreSQL](#switching-to-postgresql)
-11. [Security](#security)
-12. [Troubleshooting](#troubleshooting)
+5. [Production Deployment (Render + Vercel)](#production-deployment-render--vercel)
+6. [Configuring Gmail Alerts](#configuring-gmail-alerts)
+7. [Using the Application](#using-the-application)
+8. [Project Structure](#project-structure)
+9. [API Reference](#api-reference)
+10. [Database Schema](#database-schema)
+11. [Switching to PostgreSQL](#switching-to-postgresql)
+12. [Security](#security)
+13. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -139,6 +140,57 @@ cp .env.example .env.local
 npm run dev
 ```
 </details>
+
+---
+
+## Production Deployment (Render + Vercel)
+
+The backend deploys to **Render** as a Docker web service; the frontend deploys to
+**Vercel**. Deploy the backend first — the frontend needs its URL.
+
+### 1. Backend → Render
+
+1. Push this repo to GitHub (already done if you're reading this from there).
+2. In Render: **New → Blueprint**, select the repo. Render reads [render.yaml](render.yaml)
+   and creates the `network-guardian-api` web service automatically.
+3. Fill in the env vars Render prompts for (marked `sync: false` in `render.yaml`):
+   `ADMIN_PASSWORD`, `SMTP_USER`, `SMTP_PASSWORD`.
+4. Deploy. Note the resulting URL, e.g. `https://network-guardian-api.onrender.com`.
+
+> **SQLite is ephemeral on Render's free plan** — data resets on every redeploy or
+> restart. For anything beyond a demo, add a Render PostgreSQL instance and point
+> `DATABASE_URL` at it (see [Switching to PostgreSQL](#switching-to-postgresql));
+> no code changes are needed, `psycopg2-binary` is already a dependency.
+
+If you'd rather not use the Blueprint, create the web service manually: runtime
+**Docker**, root directory `backend`, health check path `/api/health`, and set the
+same env vars from `backend/.env.production.example`.
+
+### 2. Frontend → Vercel
+
+1. In Vercel: **Add New → Project**, import the repo, set **Root Directory** to
+   `frontend` (Next.js is auto-detected — no build command changes needed).
+2. Under **Settings → Environment Variables** (Production), add:
+   ```
+   NEXT_PUBLIC_API_URL=https://network-guardian-api.onrender.com
+   ```
+   (your actual Render URL from step 1 — see [frontend/.env.production.example](frontend/.env.production.example)).
+3. Deploy. Note the resulting URL, e.g. `https://network-guardian.vercel.app`.
+   The frontend already reads `NEXT_PUBLIC_API_URL` for both REST calls and the
+   live WebSocket feed (`http`/`https` is mapped to `ws`/`wss` automatically) —
+   no code changes are required here either.
+
+### 3. Close the loop: update backend CORS
+
+Back in Render, update the `network-guardian-api` service's `CORS_ORIGINS` env var
+to your real Vercel domain(s), comma-separated, no trailing slash:
+
+```
+CORS_ORIGINS=https://network-guardian.vercel.app
+```
+
+Save — Render redeploys automatically. Without this step the browser will block
+API requests from the deployed frontend with a CORS error.
 
 ---
 

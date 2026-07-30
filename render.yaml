@@ -1,0 +1,43 @@
+# Render Blueprint — deploys the FastAPI backend as a Docker web service.
+# Render dashboard: New -> Blueprint -> select this repository.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: network-guardian-api
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      # SQLite ships zero-setup but is NOT persisted across deploys/restarts
+      # on Render's free plan (ephemeral disk). For real data durability,
+      # add a Render PostgreSQL instance and point this at it instead, e.g.:
+      #   postgresql+psycopg2://<user>:<password>@<host>/<database>
+      - key: DATABASE_URL
+        value: sqlite:///./data/network_guardian.db
+      - key: SECRET_KEY
+        generateValue: true
+      # Update this to your actual Vercel domain(s) after the frontend is
+      # deployed, comma-separated, no trailing slash.
+      - key: CORS_ORIGINS
+        value: https://your-app.vercel.app
+      - key: ADMIN_NAME
+        value: Network Administrator
+      - key: ADMIN_EMAIL
+        value: admin@company.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_NAME
+        value: Network Guardian
