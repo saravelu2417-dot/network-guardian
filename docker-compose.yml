@@ -1,0 +1,61 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: network-guardian-api
+    restart: unless-stopped
+    ports:
+      - '8000:8000'
+    env_file:
+      - ./backend/.env
+    environment:
+      # SQLite by default. To use PostgreSQL instead, uncomment the `db`
+      # service below and set:
+      # DATABASE_URL: postgresql+psycopg2://guardian:guardian@db:5432/networkguard
+      DATABASE_URL: sqlite:///./data/network_guardian.db
+      CORS_ORIGINS: 'http://localhost:3000,http://127.0.0.1:3000'
+      REPORTS_DIR: ./data/reports
+    volumes:
+      - guardian-data:/app/data
+    # Unprivileged ICMP so the container can ping the gateway directly.
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8000/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: network-guardian-web
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    depends_on:
+      - backend
+
+  # --- Optional PostgreSQL -------------------------------------------------
+  # Uncomment this block and the DATABASE_URL line above to run on PostgreSQL.
+  # db:
+  #   image: postgres:16-alpine
+  #   container_name: network-guardian-db
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: guardian
+  #     POSTGRES_PASSWORD: guardian
+  #     POSTGRES_DB: networkguard
+  #   volumes:
+  #     - guardian-postgres:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ['CMD-SHELL', 'pg_isready -U guardian']
+  #     interval: 10s
+  #     retries: 5
+
+volumes:
+  guardian-data:
+  # guardian-postgres:

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Data
+backend/data/
+*.db
+*.sqlite3
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+.DS_Store
+*.log
+npm-debug.log*
+
+# Editors
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Build artifacts / archives
+*.tsbuildinfo
+*.zip
+frontend/login.json
